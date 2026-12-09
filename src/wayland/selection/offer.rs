@@ -127,7 +127,7 @@ where
         self: Arc<Self>,
         dh: &Handle,
         handle: &mut D,
-        _: ClientId,
+        client_id: ClientId,
         msg: Message<ObjectId, OwnedFd>,
     ) -> Option<Arc<dyn ObjectData<D>>> {
         let dh = DisplayHandle::from(dh.clone());
@@ -173,6 +173,17 @@ where
                 }
             }
         };
+
+        let selection_target = match self.device_kind {
+            DataDeviceKind::Primary => super::SelectionTarget::Primary,
+            DataDeviceKind::Core
+            | DataDeviceKind::WlrDataControl
+            | DataDeviceKind::ExtDataControl => super::SelectionTarget::Clipboard,
+        };
+        if !handle.allow_selection_receive(client_id, selection_target) {
+            debug!("Denying a {object_name}.receive by clipboard policy");
+            return None;
+        }
 
         if !self.source.contains_mime_type(&mime_type) {
             debug!("Denying a {object_name}.receive with invalid mime type");
