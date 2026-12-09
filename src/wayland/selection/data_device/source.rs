@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{atomic::AtomicBool, Mutex};
 use tracing::error;
 
 use wayland_server::{
@@ -35,6 +35,7 @@ impl Default for SourceMetadata {
 pub struct DataSourceUserData {
     pub(crate) inner: Mutex<SourceMetadata>,
     alive_tracker: AliveTracker,
+    pub(crate) cancelled: AtomicBool,
 }
 
 impl DataSourceUserData {
@@ -42,6 +43,7 @@ impl DataSourceUserData {
         Self {
             inner: Default::default(),
             alive_tracker: Default::default(),
+            cancelled: AtomicBool::new(false),
         }
     }
 }
