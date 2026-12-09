@@ -1,4 +1,7 @@
-use std::os::unix::io::{AsFd, OwnedFd};
+use std::{
+    os::unix::io::{AsFd, OwnedFd},
+    sync::atomic::Ordering,
+};
 
 use wayland_protocols::ext::data_control::v1::server::ext_data_control_source_v1::ExtDataControlSourceV1;
 use wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_source_v1::ZwpPrimarySelectionSourceV1 as PrimarySource;
@@ -62,12 +65,65 @@ pub enum SelectionSourceProvider {
 
 impl SelectionSourceProvider {
     /// Mark selection source as no longer valid.
+    ///
+    /// The cancelled event is sent at most once, even when the compositor's
+    /// selection lifecycle and an external clipboard policy revoke it together.
     pub fn cancel(&self) {
-        selection_dispatch!(self; Self(source) => source.cancelled())
+        match self {
+            Self::DataDevice(source) => {
+                let data: &DataSourceUserData = source.data().unwrap();
+                if !data.cancelled.swap(true, Ordering::AcqRel) {
+                    source.cancelled();
+                }
+            }
+            Self::Primary(source) => {
+                let data: &PrimarySourceUserData = source.data().unwrap();
+                if !data.cancelled.swap(true, Ordering::AcqRel) {
+                    source.cancelled();
+                }
+            }
+            Self::WlrDataControl(source) => {
+                let data: &DataControlSourceUserData = source.data().unwrap();
+                if !data.cancelled.swap(true, Ordering::AcqRel) {
+                    source.cancelled();
+                }
+            }
+            Self::ExtDataControl(source) => {
+                let data: &ExtDataControlSourceUserData = source.data().unwrap();
+                if !data.cancelled.swap(true, Ordering::AcqRel) {
+                    source.cancelled();
+                }
+            }
+        }
+    }
+
+    /// Returns whether this source has already received its cancellation event.
+    pub fn is_cancelled(&self) -> bool {
+        match self {
+            Self::DataDevice(source) => {
+                let data: &DataSourceUserData = source.data().unwrap();
+                data.cancelled.load(Ordering::Acquire)
+            }
+            Self::Primary(source) => {
+                let data: &PrimarySourceUserData = source.data().unwrap();
+                data.cancelled.load(Ordering::Acquire)
+            }
+            Self::WlrDataControl(source) => {
+                let data: &DataControlSourceUserData = source.data().unwrap();
+                data.cancelled.load(Ordering::Acquire)
+            }
+            Self::ExtDataControl(source) => {
+                let data: &ExtDataControlSourceUserData = source.data().unwrap();
+                data.cancelled.load(Ordering::Acquire)
+            }
+        }
     }
 
     /// Send the data with the specified `mime_type` using the given `fd`.
     pub fn send(&self, mime_type: String, fd: OwnedFd) {
+        if self.is_cancelled() {
+            return;
+        }
         selection_dispatch!(self; Self(source) => source.send(mime_type, fd.as_fd()))
     }
 
@@ -119,7 +175,7 @@ impl SelectionSourceProvider {
 impl IsAlive for SelectionSourceProvider {
     #[inline]
     fn alive(&self) -> bool {
-        selection_dispatch!(self; Self(source) => source.alive())
+        !self.is_cancelled() && selection_dispatch!(self; Self(source) => source.alive())
     }
 }
 
