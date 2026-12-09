@@ -36,6 +36,15 @@ pub trait SelectionHandler: Sized + SeatHandler {
     #[allow(unused_variables)]
     fn new_selection(&mut self, ty: SelectionTarget, source: Option<SelectionSource>, seat: Seat<Self>) {}
 
+    /// Authorizes a client to receive a selection offer.
+    ///
+    /// Called for every protocol receive request, including data-control
+    /// variants. Returning false drops the supplied fd without exposing data.
+    #[allow(unused_variables)]
+    fn allow_selection_receive(&mut self, client_id: wayland_server::backend::ClientId, ty: SelectionTarget) -> bool {
+        true
+    }
+
     /// A client requested to read the server-set selection.
     ///
     /// * `mime_type` - the requested mime type
