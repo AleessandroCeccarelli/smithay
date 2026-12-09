@@ -26,6 +26,20 @@ impl SelectionSource {
     pub fn mime_types(&self) -> Vec<String> {
         self.provider.mime_types()
     }
+
+    /// Sends one offered representation to the supplied file descriptor.
+    ///
+    /// The caller is responsible for closing the descriptor after the
+    /// transfer. This is the protocol-level primitive used by clipboard
+    /// adapters that expose bounded application-facing streams.
+    pub fn send(&self, mime_type: String, fd: OwnedFd) {
+        self.provider.send(mime_type, fd);
+    }
+
+    /// Notifies the owning client that this selection source is no longer valid.
+    pub fn cancel(&self) {
+        self.provider.cancel();
+    }
 }
 
 /// Provider of the selection data.
