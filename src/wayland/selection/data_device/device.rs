@@ -131,16 +131,21 @@ where
                 };
                 let source = source.map(SelectionSourceProvider::DataDevice);
 
-                handler.new_selection(
-                    SelectionTarget::Clipboard,
-                    source.clone().map(|provider| SelectionSource { provider }),
-                    seat.clone(),
-                );
+                let selection_source =
+                    source.clone().map(|provider| SelectionSource { provider });
 
-                // The client has kbd focus, it can set the selection
+                // The client has keyboard focus and can set the selection.
+                // Update SeatData first so the previous source is cancelled
+                // before observers replace their mirrored provider state.
                 seat_data
                     .borrow_mut()
                     .set_clipboard_selection::<D>(dh, source.map(OfferReplySource::Client));
+
+                handler.new_selection(
+                    SelectionTarget::Clipboard,
+                    selection_source,
+                    seat.clone(),
+                );
             }
             wl_data_device::Request::Release => seat
                 .user_data()
