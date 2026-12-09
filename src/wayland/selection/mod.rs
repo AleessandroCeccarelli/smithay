@@ -41,8 +41,28 @@ pub trait SelectionHandler: Sized + SeatHandler {
     /// Called for every protocol receive request, including data-control
     /// variants. Returning false drops the supplied fd without exposing data.
     #[allow(unused_variables)]
-    fn allow_selection_receive(&mut self, client_id: wayland_server::backend::ClientId, ty: SelectionTarget) -> bool {
+    fn allow_selection_receive(
+        &mut self,
+        client_id: wayland_server::backend::ClientId,
+        ty: SelectionTarget,
+    ) -> bool {
         true
+    }
+
+    /// Handles an authorized client-to-client selection transfer.
+    ///
+    /// The default implementation forwards the fd directly to the source.
+    /// Compositors may override this to mediate transfer limits and revocation.
+    #[allow(unused_variables)]
+    fn receive_selection(
+        &mut self,
+        client_id: wayland_server::backend::ClientId,
+        ty: SelectionTarget,
+        mime_type: String,
+        fd: OwnedFd,
+        source: SelectionSource,
+    ) {
+        source.send(mime_type, fd);
     }
 
     /// A client requested to read the server-set selection.
