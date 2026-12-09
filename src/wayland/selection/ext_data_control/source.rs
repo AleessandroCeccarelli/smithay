@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{atomic::AtomicBool, Mutex};
 
 use wayland_server::backend::ClientId;
 use wayland_server::{Dispatch, DisplayHandle, Resource};
@@ -17,6 +17,7 @@ use super::{DataControlHandler, DataControlState};
 pub struct ExtDataControlSourceUserData {
     pub(crate) inner: Mutex<SourceMetadata>,
     alive_tracker: AliveTracker,
+    pub(crate) cancelled: AtomicBool,
 }
 
 impl ExtDataControlSourceUserData {
