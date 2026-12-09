@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{atomic::AtomicBool, Mutex};
 
 use wayland_protocols_wlr::data_control::v1::server::zwlr_data_control_source_v1::{
     self, ZwlrDataControlSourceV1,
@@ -16,6 +16,7 @@ use super::{DataControlHandler, DataControlState};
 pub struct DataControlSourceUserData {
     pub(crate) inner: Mutex<SourceMetadata>,
     alive_tracker: AliveTracker,
+    pub(crate) cancelled: AtomicBool,
 }
 
 impl DataControlSourceUserData {
