@@ -27,7 +27,7 @@ use crate::input::Seat;
 use super::device::{DataDeviceKind, SelectionDevice};
 use super::private::selection_dispatch;
 use super::source::{CompositorSelectionProvider, SelectionSourceProvider};
-use super::SelectionHandler;
+use super::{SelectionHandler, SelectionSource, SelectionTarget};
 
 #[derive(Debug, Clone)]
 pub enum OfferReplySource<U: Clone + Send + Sync + 'static> {
@@ -190,7 +190,10 @@ where
         } else {
             match &self.source {
                 OfferReplySource::Client(source) => {
-                    source.send(mime_type, fd);
+                    let source = SelectionSource {
+                        provider: source.clone(),
+                    };
+                    handle.receive_selection(client_id, selection_target, mime_type, fd, source);
                 }
                 OfferReplySource::Compositor(source) => {
                     if let Some(seat) = Seat::<D>::from_resource(&self.seat) {
