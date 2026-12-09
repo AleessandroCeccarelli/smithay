@@ -25,6 +25,11 @@ pub struct SelectionSource {
 }
 
 impl SelectionSource {
+    /// Stable Wayland client identity that owns this source.
+    pub fn client_id(&self) -> Option<wayland_server::backend::ClientId> {
+        self.provider.client_id()
+    }
+
     /// Mime types associated with the source.
     pub fn mime_types(&self) -> Vec<String> {
         self.provider.mime_types()
@@ -64,6 +69,16 @@ pub enum SelectionSourceProvider {
 }
 
 impl SelectionSourceProvider {
+    /// Returns the owning Wayland client identity while its resource exists.
+    pub fn client_id(&self) -> Option<wayland_server::backend::ClientId> {
+        match self {
+            Self::DataDevice(source) => source.client().ok().map(|client| client.id()),
+            Self::Primary(source) => source.client().ok().map(|client| client.id()),
+            Self::WlrDataControl(source) => source.client().ok().map(|client| client.id()),
+            Self::ExtDataControl(source) => source.client().ok().map(|client| client.id()),
+        }
+    }
+
     /// Mark selection source as no longer valid.
     ///
     /// The cancelled event is sent at most once, even when the compositor's
