@@ -72,10 +72,10 @@ impl SelectionSourceProvider {
     /// Returns the owning Wayland client identity while its resource exists.
     pub fn client_id(&self) -> Option<wayland_server::backend::ClientId> {
         match self {
-            Self::DataDevice(source) => source.client().ok().map(|client| client.id()),
-            Self::Primary(source) => source.client().ok().map(|client| client.id()),
-            Self::WlrDataControl(source) => source.client().ok().map(|client| client.id()),
-            Self::ExtDataControl(source) => source.client().ok().map(|client| client.id()),
+            Self::DataDevice(source) => source.client().map(|client| client.id()),
+            Self::Primary(source) => source.client().map(|client| client.id()),
+            Self::WlrDataControl(source) => source.client().map(|client| client.id()),
+            Self::ExtDataControl(source) => source.client().map(|client| client.id()),
         }
     }
 
