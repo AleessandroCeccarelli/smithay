@@ -131,8 +131,21 @@ where
                 };
                 let source = source.map(SelectionSourceProvider::DataDevice);
 
-                let selection_source =
-                    source.clone().map(|provider| SelectionSource { provider });
+                let selection_changed = {
+                    let current = seat_data.borrow();
+                    match (current.get_clipboard_selection(), source.as_ref()) {
+                        (None, None) => false,
+                        (Some(OfferReplySource::Client(current)), Some(new_source)) => {
+                            current != new_source
+                        }
+                        _ => true,
+                    }
+                };
+                let selection_source = if selection_changed {
+                    source.clone().map(|provider| SelectionSource { provider })
+                } else {
+                    None
+                };
 
                 // The client has keyboard focus and can set the selection.
                 // Update SeatData first so the previous source is cancelled
@@ -141,11 +154,13 @@ where
                     .borrow_mut()
                     .set_clipboard_selection::<D>(dh, source.map(OfferReplySource::Client));
 
-                handler.new_selection(
-                    SelectionTarget::Clipboard,
-                    selection_source,
-                    seat.clone(),
-                );
+                if selection_changed {
+                    handler.new_selection(
+                        SelectionTarget::Clipboard,
+                        selection_source,
+                        seat.clone(),
+                    );
+                }
             }
             wl_data_device::Request::Release => seat
                 .user_data()
