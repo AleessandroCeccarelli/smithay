@@ -180,7 +180,7 @@ where
             | DataDeviceKind::WlrDataControl
             | DataDeviceKind::ExtDataControl => super::SelectionTarget::Clipboard,
         };
-        if !handle.allow_selection_receive(client_id, selection_target) {
+        if !handle.allow_selection_receive(client_id.clone(), selection_target) {
             debug!("Denying a {object_name}.receive by clipboard policy");
             return None;
         }
