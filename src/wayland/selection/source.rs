@@ -40,6 +40,11 @@ impl SelectionSource {
     pub fn cancel(&self) {
         self.provider.cancel();
     }
+
+    /// Returns whether the owning client still has a live selection source.
+    pub fn is_alive(&self) -> bool {
+        self.provider.alive()
+    }
 }
 
 /// Provider of the selection data.
