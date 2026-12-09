@@ -53,7 +53,7 @@
 
 use wayland_protocols::wp::text_input::zv3::server::{
     zwp_text_input_manager_v3::{self, ZwpTextInputManagerV3},
-    zwp_text_input_v3::ZwpTextInputV3,
+    zwp_text_input_v3::{ContentHint, ContentPurpose, ZwpTextInputV3},
 };
 use wayland_server::{backend::GlobalId, Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New};
 
@@ -67,6 +67,20 @@ use super::input_method::InputMethodHandle;
 const MANAGER_VERSION: u32 = 1;
 
 mod text_input_handle;
+
+/// Hooks invoked after a committed text-input lifecycle transition.
+///
+/// Implement this trait on the compositor state to observe activation and
+/// deactivation without polling the active Wayland resource. Callbacks are
+/// always invoked after Smithay releases its internal text-input mutex.
+pub trait TextInputActivation {
+    /// Called after a text input is activated by a committed Enable request.
+    fn activated(&mut self, _content_type: Option<(ContentHint, ContentPurpose)>) {}
+
+    /// Called after a text input is deactivated by a committed Disable request
+    /// or by destruction of the final focused text-input instance.
+    fn deactivated(&mut self) {}
+}
 
 /// Extends [Seat] with text input functionality
 pub trait TextInputSeat {
