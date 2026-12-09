@@ -22,6 +22,9 @@
 //! // Delegate text input handling for State to TextInputManagerState.
 //! delegate_text_input_manager!(State);
 //!
+//! // Observe committed text-input lifecycle transitions.
+//! impl smithay::wayland::text_input::TextInputActivation for State {}
+//!
 //! # let mut display = Display::<State>::new().unwrap();
 //! # let display_handle = display.handle();
 //!
