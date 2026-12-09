@@ -71,27 +71,31 @@ impl SelectionSourceProvider {
     pub fn cancel(&self) {
         match self {
             Self::DataDevice(source) => {
-                let data: &DataSourceUserData = source.data().unwrap();
-                if !data.cancelled.swap(true, Ordering::AcqRel) {
-                    source.cancelled();
+                if let Some(data) = source.data::<DataSourceUserData>() {
+                    if !data.cancelled.swap(true, Ordering::AcqRel) {
+                        source.cancelled();
+                    }
                 }
             }
             Self::Primary(source) => {
-                let data: &PrimarySourceUserData = source.data().unwrap();
-                if !data.cancelled.swap(true, Ordering::AcqRel) {
-                    source.cancelled();
+                if let Some(data) = source.data::<PrimarySourceUserData>() {
+                    if !data.cancelled.swap(true, Ordering::AcqRel) {
+                        source.cancelled();
+                    }
                 }
             }
             Self::WlrDataControl(source) => {
-                let data: &DataControlSourceUserData = source.data().unwrap();
-                if !data.cancelled.swap(true, Ordering::AcqRel) {
-                    source.cancelled();
+                if let Some(data) = source.data::<DataControlSourceUserData>() {
+                    if !data.cancelled.swap(true, Ordering::AcqRel) {
+                        source.cancelled();
+                    }
                 }
             }
             Self::ExtDataControl(source) => {
-                let data: &ExtDataControlSourceUserData = source.data().unwrap();
-                if !data.cancelled.swap(true, Ordering::AcqRel) {
-                    source.cancelled();
+                if let Some(data) = source.data::<ExtDataControlSourceUserData>() {
+                    if !data.cancelled.swap(true, Ordering::AcqRel) {
+                        source.cancelled();
+                    }
                 }
             }
         }
@@ -100,22 +104,18 @@ impl SelectionSourceProvider {
     /// Returns whether this source has already received its cancellation event.
     pub fn is_cancelled(&self) -> bool {
         match self {
-            Self::DataDevice(source) => {
-                let data: &DataSourceUserData = source.data().unwrap();
-                data.cancelled.load(Ordering::Acquire)
-            }
-            Self::Primary(source) => {
-                let data: &PrimarySourceUserData = source.data().unwrap();
-                data.cancelled.load(Ordering::Acquire)
-            }
-            Self::WlrDataControl(source) => {
-                let data: &DataControlSourceUserData = source.data().unwrap();
-                data.cancelled.load(Ordering::Acquire)
-            }
-            Self::ExtDataControl(source) => {
-                let data: &ExtDataControlSourceUserData = source.data().unwrap();
-                data.cancelled.load(Ordering::Acquire)
-            }
+            Self::DataDevice(source) => source
+                .data::<DataSourceUserData>()
+                .is_none_or(|data| data.cancelled.load(Ordering::Acquire)),
+            Self::Primary(source) => source
+                .data::<PrimarySourceUserData>()
+                .is_none_or(|data| data.cancelled.load(Ordering::Acquire)),
+            Self::WlrDataControl(source) => source
+                .data::<DataControlSourceUserData>()
+                .is_none_or(|data| data.cancelled.load(Ordering::Acquire)),
+            Self::ExtDataControl(source) => source
+                .data::<ExtDataControlSourceUserData>()
+                .is_none_or(|data| data.cancelled.load(Ordering::Acquire)),
         }
     }
 
