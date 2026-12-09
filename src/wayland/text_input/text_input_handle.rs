@@ -270,18 +270,24 @@ where
 
                 match new_state.enable {
                     Some(true) => {
-                        *active_text_input_id = Some(resource.id());
+                        let lifecycle_changed =
+                            update_active_text_input(active_text_input_id, resource.id(), true);
                         // Drop the guard before calling to other subsystem.
                         drop(guard);
                         data.input_method_handle.activate_input_method(state, &focus);
-                        state.activated(new_state.content_type.clone());
+                        if lifecycle_changed {
+                            state.activated(new_state.content_type.clone());
+                        }
                     }
                     Some(false) => {
-                        *active_text_input_id = None;
+                        let lifecycle_changed =
+                            update_active_text_input(active_text_input_id, resource.id(), false);
                         // Drop the guard before calling to other subsystem.
                         drop(guard);
                         data.input_method_handle.deactivate_input_method(state);
-                        state.deactivated();
+                        if lifecycle_changed {
+                            state.deactivated();
+                        }
                         return;
                     }
                     None => {
@@ -331,9 +337,13 @@ where
 
     fn destroyed(state: &mut D, _client: ClientId, text_input: &ZwpTextInputV3, data: &TextInputUserData) {
         let destroyed_id = text_input.id();
-        let deactivate_im = {
+        let (deactivate_im, lifecycle_changed) = {
             let mut inner = data.handle.inner.lock().unwrap();
             inner.instances.retain(|inst| inst.instance.id() != destroyed_id);
+            let lifecycle_changed = inner.active_text_input_id.as_ref() == Some(&destroyed_id);
+            if lifecycle_changed {
+                inner.active_text_input_id = None;
+            }
             let destroyed_focused = inner
                 .focus
                 .as_ref()
@@ -342,17 +352,72 @@ where
 
             // Deactivate IM when we either lost focus entirely or destroyed text-input for the
             // currently focused client.
-            destroyed_focused
+            let deactivate_im = destroyed_focused
                 && !inner
                     .instances
                     .iter()
-                    .any(|inst| inst.instance.id().same_client_as(&destroyed_id))
+                    .any(|inst| inst.instance.id().same_client_as(&destroyed_id));
+
+            (deactivate_im, lifecycle_changed)
         };
 
         if deactivate_im {
             data.input_method_handle.deactivate_input_method(state);
-            state.deactivated();
+            if lifecycle_changed {
+                state.deactivated();
+            }
         }
+    }
+}
+
+/// Updates the active text-input identity and reports whether its state changed.
+fn update_active_text_input<T: PartialEq>(
+    active: &mut Option<T>,
+    resource: T,
+    enabled: bool,
+) -> bool {
+    if enabled {
+        if active.as_ref() == Some(&resource) {
+            false
+        } else {
+            *active = Some(resource);
+            true
+        }
+    } else if active.as_ref() == Some(&resource) {
+        *active = None;
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::update_active_text_input;
+
+    #[test]
+    fn enable_only_reports_a_real_inactive_to_active_transition() {
+        let mut active = None;
+        assert!(update_active_text_input(&mut active, 7_u8, true));
+        assert_eq!(active, Some(7));
+        assert!(!update_active_text_input(&mut active, 7_u8, true));
+        assert_eq!(active, Some(7));
+    }
+
+    #[test]
+    fn disable_only_reports_a_real_active_to_inactive_transition() {
+        let mut active = Some(7_u8);
+        assert!(update_active_text_input(&mut active, 7_u8, false));
+        assert_eq!(active, None);
+        assert!(!update_active_text_input(&mut active, 7_u8, false));
+        assert_eq!(active, None);
+    }
+
+    #[test]
+    fn transition_for_another_resource_does_not_replace_active_target() {
+        let mut active = Some(7_u8);
+        assert!(!update_active_text_input(&mut active, 8_u8, false));
+        assert_eq!(active, Some(7));
     }
 }
 
