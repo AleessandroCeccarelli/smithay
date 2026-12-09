@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{atomic::AtomicBool, Mutex};
 
 use wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_source_v1::{
     self as primary_source, ZwpPrimarySelectionSourceV1 as PrimarySource,
@@ -21,6 +21,7 @@ pub struct SourceMetadata {
 pub struct PrimarySourceUserData {
     pub(crate) inner: Mutex<SourceMetadata>,
     alive_tracker: AliveTracker,
+    pub(crate) cancelled: AtomicBool,
 }
 
 impl PrimarySourceUserData {
@@ -28,6 +29,7 @@ impl PrimarySourceUserData {
         Self {
             inner: Default::default(),
             alive_tracker: Default::default(),
+            cancelled: AtomicBool::new(false),
         }
     }
 }
