@@ -73,6 +73,7 @@ pub trait SelectionHandler: Sized + SeatHandler {
     fn send_selection(
         &mut self,
         ty: SelectionTarget,
+        client_id: wayland_server::backend::ClientId,
         mime_type: String,
         fd: OwnedFd,
         seat: Seat<Self>,
