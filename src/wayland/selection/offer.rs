@@ -197,7 +197,7 @@ where
                 }
                 OfferReplySource::Compositor(source) => {
                     if let Some(seat) = Seat::<D>::from_resource(&self.seat) {
-                        handle.send_selection(source.ty, mime_type, fd, seat, &source.user_data);
+                        handle.send_selection(source.ty, client_id, mime_type, fd, seat, &source.user_data);
                     }
                 }
             }
